@@ -1,0 +1,24 @@
+# Ejecutables y compilaciones de C / raylib
+raylib/build/
+*.o
+*.out
+*.exe
+
+# Compilaciones y cache de PlatformIO (ESP32)
+.pio/
+.vscode/.browse.VC.db*
+
+# Dependencias pesadas de Node.js (limpiar_gotham)
+limpiar_gotham/node_modules/
+
+# Entornos virtuales y cache de Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Archivos temporales del sistema y editor
+.DS_Store
+*~
+*.swp
+raylib/assets/Escenario/the_batcave.glb

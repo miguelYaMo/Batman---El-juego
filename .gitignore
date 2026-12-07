@@ -22,3 +22,5 @@ venv/
 *~
 *.swp
 raylib/assets/Escenario/the_batcave.glb
+raylib/assets/*
+limpiar_gotham/*.glb

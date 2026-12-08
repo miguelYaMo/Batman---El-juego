@@ -25,7 +25,8 @@ typedef struct {
     // Ultimos datos crudos
     float vision_x, vision_y;    // centro de la caja detectada, 0..1 en la imagen de la camara
     float t_vision;              // segundos desde el ultimo paquete de vision
-    float control_x;             // posicion del control, 0..1
+    float control_x;             // posicion horizontal del joystick, 0..1
+    float control_y;             // posicion vertical del joystick, 0..1 (0 = arriba, 1 = abajo)
     bool  control_boton;
     float t_control;
     float teclado_x;
@@ -36,15 +37,18 @@ typedef struct {
 
     // Salida unificada
     float x;                     // 0 = orilla izquierda, 1 = orilla derecha
+    float y;                     // 0 = arriba, 1 = abajo, 0.5 = centro (solo el control la manda, la usa el nivel A)
     bool  dispara;               // boton de disparo presionado (espacio o control)
 } Entrada;
 
-static inline Entrada entrada_crear(void) {
+static inline Entrada entrada_crear(){
     Entrada e = {0};
     e.modo = ENT_VISION;
     e.fuente = ENT_TECLADO;
     e.teclado_x = 0.5f;
     e.x = 0.5f;
+    e.y = 0.5f;
+    e.control_y = 0.5f;
     e.centro = 0.5f;
     e.ganancia = 2.0f;
     e.t_vision = 999.0f;
@@ -62,18 +66,17 @@ static inline Entrada entrada_crear(void) {
             printf("[ENTRADA] No se pudo abrir el puerto %d: solo teclado\n", ENTRADA_PUERTO);
             close(e.sock);
             e.sock = -1;
-        } else {
+        } 
+        else{
             printf("[ENTRADA] Escuchando vision y control en UDP %d\n", ENTRADA_PUERTO);
         }
     }
     return e;
 }
-
 static inline void entrada_destruir(Entrada *e) {
     if (e->sock >= 0) close(e->sock);
     e->sock = -1;
 }
-
 static inline void entrada_actualizar(Entrada *e, float dt) {
     e->t_vision += dt;
     e->t_control += dt;
@@ -90,10 +93,16 @@ static inline void entrada_actualizar(Entrada *e, float dt) {
                 e->vision_x = Clamp(a, 0.0f, 1.0f);
                 e->vision_y = Clamp(b, 0.0f, 1.0f);
                 e->t_vision = 0.0f;
-            } else if (buf[0] == 'C' && sscanf(buf, "C,%f,%d", &a, &boton) == 2) {
-                e->control_x = Clamp(a, 0.0f, 1.0f);
-                e->control_boton = (boton != 0);
-                e->t_control = 0.0f;
+            } else if (buf[0] == 'C') {
+                // Formato: C,x,boton,y   (la y es opcional, asi el control viejo "C,x,boton" sigue funcionando)
+                float y_leido = 0.5f;
+                int campos = sscanf(buf, "C,%f,%d,%f", &a, &boton, &y_leido);
+                if (campos >= 2) {
+                    e->control_x = Clamp(a, 0.0f, 1.0f);
+                    e->control_y = (campos == 3) ? Clamp(y_leido, 0.0f, 1.0f) : 0.5f;
+                    e->control_boton = (boton != 0);
+                    e->t_control = 0.0f;
+                }
             }
         }
     }
@@ -128,10 +137,13 @@ static inline void entrada_actualizar(Entrada *e, float dt) {
         e->x = e->teclado_x;
     }
 
+    // 4b) Eje vertical: solo existe con el control, con las otras fuentes queda en el centro
+    if (e->fuente == ENT_CONTROL) e->y = e->control_y;
+    else                          e->y = 0.5f;
+
     // 5) Disparo: el espacio siempre funciona; el boton del control, cuando llega
     e->dispara = IsKeyDown(KEY_SPACE) || (control_ok && e->control_boton);
 }
-
 static inline const char *entrada_nombre_fuente(const Entrada *e) {
     if (e->fuente == ENT_VISION)  return "VISION";
     if (e->fuente == ENT_CONTROL) return "CONTROL";

@@ -108,28 +108,36 @@ static inline void entrada_actualizar(Entrada *e, float dt) {
     }
 
     // 2) Elegir fuente (1, 2, 3; tambien el teclado numerico)
-    if (IsKeyPressed(KEY_ONE)   || IsKeyPressed(KEY_KP_1)) e->modo = ENT_TECLADO;
-    if (IsKeyPressed(KEY_TWO)   || IsKeyPressed(KEY_KP_2)) e->modo = ENT_CONTROL;
-    if (IsKeyPressed(KEY_THREE) || IsKeyPressed(KEY_KP_3)) e->modo = ENT_VISION;
+    if (IsKeyPressed(KEY_ONE)   || IsKeyPressed(KEY_KP_1)) 
+        e->modo = ENT_TECLADO;
+    if (IsKeyPressed(KEY_TWO)   || IsKeyPressed(KEY_KP_2)) 
+        e->modo = ENT_CONTROL;
+    if (IsKeyPressed(KEY_THREE) || IsKeyPressed(KEY_KP_3)) 
+        e->modo = ENT_VISION;
 
     bool vision_ok = (e->t_vision < ENTRADA_TIMEOUT);
     bool control_ok = (e->t_control < ENTRADA_TIMEOUT);
 
     e->fuente = ENT_TECLADO;
-    if (e->modo == ENT_VISION && vision_ok) e->fuente = ENT_VISION;
-    if (e->modo == ENT_CONTROL && control_ok) e->fuente = ENT_CONTROL;
+    if (e->modo == ENT_VISION && vision_ok) 
+        e->fuente = ENT_VISION;
+    if (e->modo == ENT_CONTROL && control_ok) 
+        e->fuente = ENT_CONTROL;
 
     // 3) Calibrar: la posicion actual de la persona pasa a ser el centro del carril
-    if (IsKeyPressed(KEY_C) && vision_ok) e->centro = e->vision_x;
+    if (IsKeyPressed(KEY_C) && vision_ok) 
+        e->centro = e->vision_x;
 
     // 4) Calcular x
-    if (e->fuente == ENT_VISION) {
+    if (e->fuente == ENT_VISION){
         e->x = Clamp(0.5f + (e->vision_x - e->centro) * e->ganancia, 0.0f, 1.0f);
         e->teclado_x = e->x;       // el teclado retoma desde aqui si se pierde la senal
-    } else if (e->fuente == ENT_CONTROL) {
+    } 
+    else if (e->fuente == ENT_CONTROL){
         e->x = e->control_x;
         e->teclado_x = e->x;
-    } else {
+    } 
+    else{
         float v = 0.8f * dt;       // cruzar toda la calle en ~1.25 s
         if (IsKeyDown(KEY_LEFT)  || IsKeyDown(KEY_A)) e->teclado_x -= v;
         if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) e->teclado_x += v;
@@ -138,15 +146,19 @@ static inline void entrada_actualizar(Entrada *e, float dt) {
     }
 
     // 4b) Eje vertical: solo existe con el control, con las otras fuentes queda en el centro
-    if (e->fuente == ENT_CONTROL) e->y = e->control_y;
-    else                          e->y = 0.5f;
+    if (e->fuente == ENT_CONTROL) 
+        e->y = e->control_y;
+    else
+        e->y = 0.5f;
 
     // 5) Disparo: el espacio siempre funciona; el boton del control, cuando llega
     e->dispara = IsKeyDown(KEY_SPACE) || (control_ok && e->control_boton);
 }
 static inline const char *entrada_nombre_fuente(const Entrada *e) {
-    if (e->fuente == ENT_VISION)  return "VISION";
-    if (e->fuente == ENT_CONTROL) return "CONTROL";
+    if (e->fuente == ENT_VISION)  
+        return "VISION";
+    if (e->fuente == ENT_CONTROL) 
+        return "CONTROL";
     return (e->modo == ENT_TECLADO) ? "TECLADO" : "TECLADO (sin senal)";
 }
 
